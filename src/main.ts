@@ -9,6 +9,7 @@ import Lenis from "lenis";
 import { config } from "./config";
 import { initCompare } from "./fx/compare";
 import { ScrollProgress } from "./scene/scroll-progress";
+import { Showroom } from "./showroom";
 import type { Manifest } from "./sequence/player";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -139,6 +140,8 @@ const loader = $("[data-loader]")!;
 const fill = $("[data-loader-fill]")!;
 const progress = new ScrollProgress(reducedMotion);
 const capture = new URLSearchParams(location.search).has("capture");
+const showroomEl = $("[data-showroom]");
+const showroom = showroomEl ? new Showroom(showroomEl, reducedMotion) : undefined;
 let loaderClosed = false;
 
 function closeLoader() {
@@ -183,6 +186,7 @@ const sceneOptions = () => ({
   stageEl,
   progress,
   reducedMotion,
+  showroom,
   onProgress: (r: number) => (fill.style.transform = `scaleX(${Math.max(0.04, r)})`),
 });
 
@@ -202,6 +206,8 @@ async function bootSequence() {
   if (!res.ok) throw new Error("No hay secuencia: corré npm run sequence");
   const manifest = (await res.json()) as Manifest;
   const { SequencePlayer } = await import("./sequence/player");
+  // Las terminaciones necesitan el 3D en vivo: en la secuencia solo hay colores.
+  showroom?.setFinishAvailable(false);
   const player = new SequencePlayer(manifest, sceneOptions());
   gsap.ticker.add(player.tick);
   // El primer cuadro ya alcanza para mostrar la página.
@@ -215,6 +221,7 @@ async function bootScene() {
   } catch (err) {
     console.error("No se pudo cargar la escena", err);
     stageEl.classList.add("is-fallback");
+    showroomEl?.classList.add("is-unavailable");
   }
   fill.style.transform = "scaleX(1)";
   setTimeout(closeLoader, 250);

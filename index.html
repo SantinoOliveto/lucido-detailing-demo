@@ -39,6 +39,7 @@
       <nav aria-label="Secciones">
         <ul class="nav__links">
           <li><a href="#servicios">Servicios</a></li>
+          <li><a href="#showroom">Showroom</a></li>
           <li><a href="#resultados">Resultados</a></li>
           <li><a href="#paquetes">Paquetes</a></li>
           <li><a href="#preguntas">Preguntas</a></li>
@@ -280,19 +281,46 @@
         </ol>
       </section>
 
-      <!-- 7. Galería: renders del mismo modelo 3D en sus tres colores -->
-      <section class="gallery" aria-labelledby="gallery-title">
-        <div class="section-head">
-          <h2 id="gallery-title">El mismo auto, tres pinturas.</h2>
-          <p>Rojo candy, perla y grafito, los tres con cerámico.</p>
+      <!-- 7. Showroom: el usuario elige color, gira el auto y compara la pintura antes y después -->
+      <section class="showroom" id="showroom" data-shot="showroom" data-showroom aria-labelledby="showroom-title">
+        <div class="showroom__panel" data-showroom-stage>
+          <div class="showroom__head">
+            <h2 id="showroom-title">Probá cómo queda.</h2>
+            <p>Elegí el color, girá el auto y compará la pintura antes y después de corregirla.</p>
+          </div>
+
+          <div class="showroom__split" data-split hidden>
+            <span class="showroom__line" aria-hidden="true"><span class="showroom__grip"></span></span>
+            <span class="showroom__tag showroom__tag--before">Sin corregir</span>
+            <span class="showroom__tag showroom__tag--after">Corregida</span>
+          </div>
+
+          <p class="showroom__hint" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M7 12h10M7 12l3-3M7 12l3 3M17 12l-3-3M17 12l-3 3" /></svg>
+            Arrastrá para girar
+          </p>
+
+          <div class="showroom__controls">
+            <div class="showroom__group">
+              <span class="showroom__label" id="color-label">Color</span>
+              <div class="showroom__chips" role="radiogroup" aria-labelledby="color-label" data-colors></div>
+            </div>
+            <div class="showroom__group" data-finishes>
+              <span class="showroom__label" id="finish-label">Terminación</span>
+              <div class="showroom__chips" role="radiogroup" aria-labelledby="finish-label">
+                <button type="button" class="chip" role="radio" aria-checked="true" data-finish="brillante">Brillante</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-finish="satinado">Satinado</button>
+                <button type="button" class="chip" role="radio" aria-checked="false" data-finish="mate">Mate</button>
+              </div>
+            </div>
+            <div class="showroom__actions">
+              <button type="button" class="btn btn--ghost" aria-pressed="false" data-compare-toggle>Comparar antes y después</button>
+              <a class="btn btn--accent" href="#reservar" data-showroom-cta target="_blank" rel="noopener">Quiero este acabado</a>
+            </div>
+            <label class="visually-hidden">Girar el auto <input type="range" min="0" max="100" value="69" data-yaw-range /></label>
+            <label class="visually-hidden">Línea de comparación <input type="range" min="5" max="95" value="50" data-split-range disabled /></label>
+          </div>
         </div>
-        <div class="gallery__grid">
-          <figure class="shot shot--wide"><div class="shot__frame"><img class="is-in" src="/renders/0.webp" alt="Render 3D: Rojo candy, tres cuartos de frente" width="1280" height="800" loading="lazy" decoding="async" /></div><figcaption>Rojo candy, tres cuartos de frente</figcaption></figure>
-          <figure class="shot"><div class="shot__frame"><img class="is-in" src="/renders/1.webp" alt="Render 3D: Perla, de perfil" width="1280" height="800" loading="lazy" decoding="async" /></div><figcaption>Perla, de perfil</figcaption></figure>
-          <figure class="shot"><div class="shot__frame"><img class="is-in" src="/renders/2.webp" alt="Render 3D: Grafito, de atrás" width="1280" height="800" loading="lazy" decoding="async" /></div><figcaption>Grafito, de atrás</figcaption></figure>
-          <figure class="shot shot--wide"><div class="shot__frame"><img class="is-in" src="/renders/3.webp" alt="Render 3D: Rojo candy, llanta y freno" width="1280" height="800" loading="lazy" decoding="async" /></div><figcaption>Rojo candy, llanta y freno</figcaption></figure>
-        </div>
-        <p class="gallery__note">Renders del modelo 3D de esta página, no fotos de trabajos.</p>
       </section>
 
       <!-- 8. Testimonios -->

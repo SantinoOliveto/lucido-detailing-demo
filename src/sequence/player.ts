@@ -1,5 +1,6 @@
 import type { ScrollProgress } from "../scene/scroll-progress";
 import { WaterOverlay, type DropData } from "../scene/water";
+import type { Showroom } from "../showroom";
 
 /**
  * Reproductor de la secuencia pre-renderizada (la técnica de las páginas de
@@ -19,6 +20,8 @@ export type Manifest = {
   segments: Segment[];
   closing: number;
   drops: DropData[];
+  /** Giro pre-renderizado del showroom: por color, "after" y "before", `frames` ángulos entre yawMin y yawMax. */
+  showroom?: { frames: number; yawMin: number; yawMax: number; colors: string[] };
 };
 
 type Options = {
@@ -28,6 +31,7 @@ type Options = {
   progress: ScrollProgress;
   reducedMotion: boolean;
   onProgress: (ratio: number) => void;
+  showroom?: Showroom;
 };
 
 export class SequencePlayer {
@@ -48,6 +52,8 @@ export class SequencePlayer {
   private pos = -1;
   private lastTime = performance.now();
   private drawnPos = -1;
+  /** Cuadros del showroom ya pedidos, por clave "set/color-estado-n". */
+  private roomImages = new Map<string, HTMLImageElement | null>();
 
   constructor(
     private manifest: Manifest,
@@ -115,10 +121,11 @@ export class SequencePlayer {
 
   /** Mismo tramo y avance que el 3D en vivo, convertido a número de cuadro. */
   private frameFor(s: ReturnType<ScrollProgress["get"]>): number {
-    if (s.from === "closing" || (s.to === "closing" && s.k > 0.5)) return this.manifest.closing;
-    const from = s.to === "closing" ? "ppf" : s.from;
-    const to = s.to === "closing" ? "interior" : s.to;
-    const k = s.to === "closing" ? 1 : s.k;
+    // Después de los servicios solo queda el cierre (el showroom se dibuja aparte).
+    if (s.from === "closing" || s.to === "closing" || s.from === "showroom") return this.manifest.closing;
+    const from = s.to === "showroom" ? "ppf" : s.from;
+    const to = s.to === "showroom" ? "interior" : s.to;
+    const k = s.to === "showroom" ? 1 : s.k;
     const seg = this.manifest.segments.find((g) => g.from === from && g.to === to) ?? this.manifest.segments[0];
     return seg.start + Math.round(k * (seg.count - 1));
   }
@@ -146,6 +153,63 @@ export class SequencePlayer {
     return { x: this.cover.x + px * this.cover.scale, y: this.cover.y + py * this.cover.scale, dist };
   };
 
+  /** Pide (una vez) los cuadros del showroom de un color, en sus dos estados. */
+  private roomImage(color: string, state: "after" | "before", i: number): HTMLImageElement | null {
+    const key = `${this.setName}/${color}-${state}-${i}`;
+    if (!this.roomImages.has(key)) {
+      this.roomImages.set(key, null);
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        this.roomImages.set(key, img);
+        this.drawnPos = -1;
+      };
+      img.src = `/sequence/${this.setName}/showroom/${color}-${state}-${i}.webp`;
+      // Pide todos los ángulos del color de una, así girar no espera red.
+      const room = this.manifest.showroom!;
+      for (let n = 0; n < room.frames; n++) {
+        for (const st of ["after", "before"] as const) {
+          const k = `${this.setName}/${color}-${st}-${n}`;
+          if (this.roomImages.has(k)) continue;
+          this.roomImages.set(k, null);
+          const im = new Image();
+          im.onload = () => this.roomImages.set(k, im);
+          im.src = `/sequence/${this.setName}/showroom/${color}-${st}-${n}.webp`;
+        }
+      }
+    }
+    return this.roomImages.get(key) ?? null;
+  }
+
+  private drawShowroom(dt: number): void {
+    const room = this.opts.showroom!;
+    const meta = this.manifest.showroom!;
+    room.update(dt);
+    const color = meta.colors.includes(room.look.color) ? room.look.color : meta.colors[0];
+    const i = Math.round(((room.yaw - meta.yawMin) / (meta.yawMax - meta.yawMin)) * (meta.frames - 1));
+    const after = this.roomImage(color, "after", i);
+    if (!after) return;
+    const ctx = this.ctx;
+    const { scale, x, y } = this.cover;
+    const dw = this.set.width * scale;
+    const dh = this.set.height * scale;
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.filter = "none";
+    ctx.fillStyle = "#050506";
+    ctx.fillRect(0, 0, this.w, this.h);
+    ctx.drawImage(after, x, y, dw, dh);
+    const before = room.compare ? this.roomImage(color, "before", i) : null;
+    if (before) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, this.w * room.split, this.h);
+      ctx.clip();
+      ctx.drawImage(before, x, y, dw, dh);
+      ctx.restore();
+    }
+    this.drawnPos = -1; // al salir del showroom, redibuja la secuencia
+  }
+
   tick = (): void => {
     const s = this.opts.progress.get();
     if (s.visible !== this.visible) {
@@ -154,6 +218,15 @@ export class SequencePlayer {
     }
     if (!this.visible) {
       this.water.clear();
+      return;
+    }
+
+    if (s.showroom && this.opts.showroom && this.manifest.showroom) {
+      const now = performance.now();
+      const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+      this.lastTime = now;
+      this.water.clear();
+      this.drawShowroom(dt);
       return;
     }
 

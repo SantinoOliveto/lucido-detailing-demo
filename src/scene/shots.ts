@@ -16,6 +16,8 @@ export const shots: Record<string, Shot> = {
   wheels: { position: v(2.45, 0.52, 2.6), target: v(0.95, 0.4, 1.46) },
   ppf: { position: v(1.1, 0.78, 5.2), target: v(0, 0.55, 1.5) },
   interior: { position: v(0.42, 0.98, -0.35), target: v(-0.08, 0.6, 1.0) },
+  // Showroom: el auto centrado, un poco alto para dejar lugar a los controles de abajo.
+  showroom: { position: v(4.5, 1.3, 5.2), target: v(0, 0.38, 0.15) },
   // Apuntado bajo: el auto queda en la mitad de arriba y el texto del cierre sobre piso oscuro.
   closing: { position: v(-6.1, 2.0, 6.5), target: v(0, -0.3, 0.1) },
 };

@@ -23,6 +23,10 @@ const SEGMENTS = [
 ];
 // Horizontal para pantallas anchas, vertical para celulares.
 const SETS = { desktop: [1600, 900], mobile: [720, 1280] };
+// Showroom: ángulos por color y estado (mismo rango que YAW_MIN/YAW_MAX de src/showroom.ts).
+const ROOM_FRAMES = 20;
+const YAW_MIN = -0.9;
+const YAW_MAX = 0.9;
 
 const server = await createServer({ logLevel: "error", server: { port: 5199, strictPort: false } });
 await server.listen();
@@ -66,6 +70,24 @@ for (const [name, [w, h]] of Object.entries(SETS)) {
   await save(`${dir}/${index}.webp`, closing.image);
   frames.push({ vp: closing.vp, cam: closing.cam });
   manifest.sets[name] = { width: w, height: h, fov, frames };
+
+  // Showroom: cada color en sus dos estados (corregida y sin corregir), en ROOM_FRAMES ángulos.
+  await fs.mkdir(`${dir}/showroom`, { recursive: true });
+  const colors = await page.evaluate(() => window.__capture.colorIds);
+  for (const color of colors) {
+    for (const state of ["after", "before"]) {
+      for (let f = 0; f < ROOM_FRAMES; f++) {
+        const yaw = YAW_MIN + ((YAW_MAX - YAW_MIN) * f) / (ROOM_FRAMES - 1);
+        const img = await page.evaluate(
+          ([c, b, y, w, h]) => window.__capture.captureShowroom(c, b, y, w, h),
+          [color, state === "before", yaw, w, h],
+        );
+        await save(`${dir}/showroom/${color}-${state}-${f}.webp`, img);
+      }
+    }
+  }
+  manifest.showroom = { frames: ROOM_FRAMES, yawMin: YAW_MIN, yawMax: YAW_MAX, colors };
+  console.log(`  ${name}: showroom ${colors.length} colores`);
   manifest.segments = segments;
   manifest.closing = index;
   console.log(`  ${name}: ${frames.length} cuadros`);
@@ -79,6 +101,7 @@ manifest.drops = drops.map((d) => ({
 await fs.writeFile("public/sequence/manifest.json", JSON.stringify(manifest));
 
 await fs.mkdir("public/renders", { recursive: true });
+await page.evaluate(() => window.__capture.applyLook({ color: "candy", finish: "brillante" }));
 const stills = await page.evaluate(() => window.__capture.captureStills(1280, 800));
 await Promise.all(stills.map((s, i) => save(`public/renders/${i}.webp`, s)));
 console.log(`  galería: ${stills.length} renders`);

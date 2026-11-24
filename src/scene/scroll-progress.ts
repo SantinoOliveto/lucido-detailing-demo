@@ -19,13 +19,15 @@ export type ScrollState = {
   water: number;
   /** Encendido de luces del cierre. */
   lights: number;
-  /** Si la escena tiene que verse (se oculta entre servicios y cierre). */
+  /** Si la escena tiene que verse (se oculta entre servicios y cierre, salvo en el showroom). */
   visible: boolean;
+  /** Estamos en el showroom: el auto lo controla el usuario, no el scroll. */
+  showroom: boolean;
 };
 
 type Anchor = { name: string; top: number };
 
-export const SHOT_ORDER = ["hero", "paint", "ceramic", "wheels", "ppf", "interior", "closing"] as const;
+export const SHOT_ORDER = ["hero", "paint", "ceramic", "wheels", "ppf", "interior", "showroom", "closing"] as const;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -52,6 +54,8 @@ export class ScrollProgress {
   private hideFrom = Infinity;
   private showFrom = Infinity;
   private closingTop = Infinity;
+  private showroomFrom = Infinity;
+  private showroomTo = -Infinity;
 
   constructor(private reducedMotion: boolean) {
     this.measure();
@@ -72,13 +76,23 @@ export class ScrollProgress {
       this.closingTop = closing.getBoundingClientRect().top + y;
       this.showFrom = this.closingTop - vh * 0.7;
     }
+    const showroom = document.querySelector<HTMLElement>('[data-shot="showroom"]');
+    if (showroom) {
+      const r = showroom.getBoundingClientRect();
+      this.showroomFrom = r.top + y - vh * 0.6;
+      this.showroomTo = r.bottom + y - vh * 0.4;
+    }
   };
 
   get(y = window.scrollY): ScrollState {
     const a = this.anchors;
+    // El showroom manda sobre el scroll: plano fijo, el auto lo mueve el usuario.
+    if (y >= this.showroomFrom && y <= this.showroomTo) {
+      return { from: "showroom", to: "showroom", t: 0, k: 0, hero: 0, water: 0, lights: 0, visible: true, showroom: true };
+    }
     const visible = y < this.hideFrom || y > this.showFrom;
     if (a.length === 0) {
-      return { from: "hero", to: "hero", t: 0, k: 0, hero: 1, water: 0, lights: 0, visible };
+      return { from: "hero", to: "hero", t: 0, k: 0, hero: 1, water: 0, lights: 0, visible, showroom: false };
     }
     let i = 0;
     while (i < a.length - 1 && y >= a[i + 1].top) i++;
@@ -99,6 +113,7 @@ export class ScrollProgress {
           ? clamp01((y - (this.closingTop - vh * 0.4)) / (vh * 0.9))
           : 0,
       visible,
+      showroom: false,
     };
   }
 }

@@ -27,8 +27,9 @@ Pintura, cerámico, llantas, PPF e interior, cada uno en su plano, con el test d
 - **Modo híbrido:**
   - 3D en vivo en desktop con placa de video.
   - Secuencia pre-renderizada (la técnica de las páginas de Apple) en celulares y equipos sin aceleración. Se ve igual y no le exige nada al dispositivo.
+- **Showroom:** elegís color (rojo candy, perla, grafito o azul noche) y terminación (brillante, satinada o mate), girás el auto arrastrando y comparás con una línea la pintura sin corregir contra la corregida. El botón de reserva manda la elección por WhatsApp.
 - **Antes/después arrastrable:** hologramas de lavado contra laca espejo, dibujado por código.
-- **Paquetes, proceso, galería, testimonios y preguntas frecuentes**, con reserva directa por WhatsApp.
+- **Paquetes, proceso, testimonios y preguntas frecuentes**, con reserva directa por WhatsApp.
 - **Accesible y liviana:** HTML semántico, teclado, contraste AA, `prefers-reduced-motion` y unos 54 KB de JS inicial. El 3D carga después del primer pintado.
 
 ## Arrancar
@@ -55,6 +56,7 @@ Necesita **Node 20 o más nuevo**.
 | Textos, servicios, precios, preguntas y dirección | `index.html` |
 | Colores, tipografías, radios y espaciados | variables al principio de `src/styles.css` |
 | Número y mensajes de WhatsApp | `src/config.ts` |
+| Colores y terminaciones del showroom | `src/config.ts` (`colors`, `finishes`) y correr `npm run sequence` |
 | Planos de cámara de cada sección | `src/scene/shots.ts` |
 | Luces y reflejos del estudio | `src/scene/studio.ts` |
 
@@ -104,7 +106,8 @@ Levanta Vite, abre Chrome headless **con tu GPU** (playwright-core, sin descarga
 
 - `public/sequence/desktop/` (1600×900) y `public/sequence/mobile/` (720×1280): 151 cuadros WebP cada uno.
 - `public/sequence/manifest.json`: tramos, cámara por cuadro y recorridos de las gotas.
-- `public/renders/`: las imágenes de la galería.
+- `public/sequence/*/showroom/`: 20 ángulos por color, corregida y sin corregir (en el celular no hay terminaciones: solo colores).
+- `public/renders/`: renders fijos (el de la portada de este README).
 
 > Cada vez que cambies planos, luces o el modelo, volvé a correr `npm run sequence` y commiteá el resultado. El servidor de deploy no puede generarla.
 
@@ -141,6 +144,7 @@ Los dominios de ngrok ya están habilitados en `vite.config.ts`.
    ├─ main.ts              arranque, scroll suave, animaciones, WhatsApp, modo de escena
    ├─ config.ts            WhatsApp, modelo, variantes
    ├─ styles.css           tokens + estilos
+   ├─ showroom.ts          showroom: color, terminación, giro y comparación
    ├─ fx/compare.ts        antes/después
    ├─ scene/               3D en vivo, cámara, estudio, gotas
    └─ sequence/player.ts   reproductor de la secuencia
