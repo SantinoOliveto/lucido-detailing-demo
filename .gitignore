@@ -1,0 +1,35 @@
+# Dependencias y build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Modelo original sin procesar (11 MB): se baja con el comando del README
+assets-src/
+
+# Documentación interna, specs y capturas de trabajo
+docs/
+
+# Herramientas de diseño (Impeccable): contexto, brief y capturas de verificación
+.impeccable/
+PRODUCT.md
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Deploy
+.vercel/
+.netlify/
+
+# Editores y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
