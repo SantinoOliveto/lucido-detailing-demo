@@ -1,0 +1,5 @@
+{
+  "name": "lucido-detailing-demo",
+  "compatibility_date": "2026-12-09",
+  "assets": { "directory": "./dist" }
+}
